@@ -1,0 +1,2340 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ayam Geprek Sarjana - Settlement & Cash Opname</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8FAFC;
+            color: #0F172A;
+            -webkit-tap-highlight-color: transparent;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+    <!-- Toast Notification -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Header Sederhana & Bersih -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <!-- Brand -->
+            <button onclick="navigateTo('landing')" class="flex items-center gap-3 text-left focus:outline-none">
+                <div class="w-10 h-10 rounded-2xl bg-orange-600 flex items-center justify-center text-white shadow-sm">
+                    <i data-lucide="flame" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-base sm:text-lg tracking-tight text-slate-900 leading-tight">Ayam Geprek Sarjana</h1>
+                    <p class="text-[11px] sm:text-xs text-slate-500 font-medium">Settlement & Cash Opname</p>
+                </div>
+            </button>
+
+            <!-- Status Koneksi Real-Time & Tombol Beranda -->
+            <div class="flex items-center gap-2">
+                <button onclick="openGasModal()" id="sync-status-btn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100" title="Pengaturan Koneksi Google Sheets">
+                    <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    <span id="sync-label">Mode Lokal • Setup</span>
+                </button>
+
+                <button id="home-btn" onclick="navigateTo('landing')" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors">
+                    <i data-lucide="home" class="w-3.5 h-3.5"></i>
+                    <span>Beranda</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main id="app-content" class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6">
+        <!-- Dirender via JS -->
+    </main>
+
+    <!-- Footer Minimalis -->
+    <footer class="py-5 text-center text-xs text-slate-400 border-t border-slate-200/60 mt-10">
+        Ayam Geprek Sarjana (AGS) • Sistem Mediator Settlement Real-Time
+    </footer>
+
+    <!-- Modal PIN 4 Digit -->
+    <div id="pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-xs w-full overflow-hidden animate-fade-in border border-slate-100">
+            <div class="p-5 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] uppercase tracking-wider font-bold text-orange-400 block">Keamanan Akses</span>
+                    <h3 id="pin-modal-title" class="text-base font-extrabold">Masuk Peran</h3>
+                </div>
+                <button onclick="closePinModal()" class="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-xs text-slate-500 text-center">Masukkan 4 digit PIN untuk melanjutkan</p>
+                
+                <div>
+                    <input type="password" id="pin-input" maxlength="4" inputmode="numeric" placeholder="••••" 
+                        class="w-full text-center text-2xl font-extrabold tracking-[0.5em] py-3 rounded-2xl border-2 border-slate-200 focus:border-orange-500 focus:outline-none bg-slate-50"
+                        oninput="handlePinAutoSubmit(this)"
+                        onkeydown="if(event.key==='Enter') verifyPin()">
+                    <p id="pin-error" class="text-xs text-red-600 font-bold text-center mt-1.5 hidden">PIN salah! Coba lagi.</p>
+                </div>
+
+                <!-- Numpad Besar Nyaman di HP -->
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="appendPin('1')" class="py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-bold text-lg text-slate-800">1</button>
+                    <button type="button" onclick="appendPin('2')" class="py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-bold text-lg text-slate-800">2</button>
+                    <button type="button" onclick="appendPin('3')" class="py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-bold text-lg text-slate-800">3</button>
+                    <button type="button" onclick="appendPin('4')" class="py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-bold text-lg text-slate-800">4</button>
+                    <button type="button" onclick="appendPin('5')" class="py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-bold text-lg text-slate-800">5</button>
+                    <button type="button" onclick="appendPin('6')" class="py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-bold text-lg text-slate-800">6</button>
+                    <button type="button" onclick="appendPin('7')" class="py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-bold text-lg text-slate-800">7</button>
+                    <button type="button" onclick="appendPin('8')" class="py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-bold text-lg text-slate-800">8</button>
+                    <button type="button" onclick="appendPin('9')" class="py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-bold text-lg text-slate-800">9</button>
+                    <button type="button" onclick="clearPin()" class="py-3.5 rounded-2xl bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs uppercase">Hapus</button>
+                    <button type="button" onclick="appendPin('0')" class="py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-bold text-lg text-slate-800">0</button>
+                    <button type="button" onclick="backspacePin()" class="py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center">
+                        <i data-lucide="delete" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <button type="button" onclick="verifyPin()" class="w-full py-3.5 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm shadow-sm">
+                    Masuk
+                </button>
+                <p id="pin-hint-text" class="text-[11px] text-slate-400 text-center">PIN Default: 1111</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pengaturan Google Apps Script -->
+    <div id="gas-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full my-8 overflow-hidden animate-fade-in border border-slate-100">
+            <div class="p-5 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                        <i data-lucide="sheet" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold">Koneksi Real-Time Google Sheets</h3>
+                        <p class="text-xs text-slate-400">Sinkronisasi otomatis antar HP Kasir & Laptop Manajemen (Auto-Sync 5 detik)</p>
+                    </div>
+                </div>
+                <button onclick="closeGasModal()" class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-5 sm:p-6 max-h-[80vh] overflow-y-auto space-y-5 text-sm">
+                <!-- Input URL Web App -->
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                    <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700">URL Web App Google Apps Script</label>
+                    <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-medium text-slate-900 focus:border-orange-500 focus:outline-none">
+                    
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="saveAndTestGasUrl()" id="btn-test-gas" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
+                            <i data-lucide="plug-zap" class="w-4 h-4"></i>
+                            <span>Simpan & Hubungkan</span>
+                        </button>
+                        <button type="button" onclick="copyShareableGasLink()" class="px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold flex items-center gap-1.5">
+                            <i data-lucide="share-2" class="w-4 h-4"></i>
+                            <span>Salin Link Siap Pakai untuk Kasir</span>
+                        </button>
+                        <button type="button" onclick="disconnectGasUrl()" class="px-3 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-red-50 hover:text-red-600 text-slate-600 text-xs font-bold">
+                            Putuskan
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-500">
+                        Tips: Setelah terhubung, klik <strong>"Salin Link Siap Pakai untuk Kasir"</strong> dan kirim ke grup WA kasir. Kasir yang membuka link tersebut akan otomatis terhubung ke Google Sheet tanpa perlu pengaturan apa pun.
+                    </p>
+                </div>
+
+                <!-- Panduan 4 Langkah -->
+                <div class="space-y-2">
+                    <h4 class="font-extrabold text-slate-900 text-xs uppercase tracking-wider">Panduan Setup Google Apps Script (4 Langkah Mudah)</h4>
+                    <ol class="list-decimal list-inside space-y-1.5 text-xs text-slate-600 bg-orange-50/60 p-4 rounded-2xl border border-orange-200/70">
+                        <li>Buka <strong>Google Sheets</strong> baru di akun Google Anda, lalu klik menu <strong>Ekstensi (Extensions) &rarr; Apps Script</strong>.</li>
+                        <li>Hapus semua isi editor, lalu <strong>Salin & Tempel</strong> kode <code class="bg-white px-1.5 py-0.5 rounded border font-bold text-slate-800">Code.gs</code> di bawah ini, kemudian tekan ikon <strong>Simpan (Save)</strong>.</li>
+                        <li>Klik tombol biru <strong>Terapkan (Deploy) &rarr; Deployment baru (New deployment)</strong> &rarr; pilih jenis <strong>Aplikasi web (Web app)</strong>.</li>
+                        <li>Pada bagian <em>Yang memiliki akses (Who has access)</em>, wajib pilih <strong>Siapa saja (Anyone)</strong> &rarr; klik <strong>Terapkan (Deploy)</strong> &rarr; salin <strong>URL Aplikasi Web</strong> yang muncul dan tempel di kolom atas.</li>
+                    </ol>
+                </div>
+
+                <!-- Kotak Kode Code.gs -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-slate-700">Kode Siap Pakai (<code class="text-orange-600">Code.gs</code>)</span>
+                        <button type="button" onclick="copyGasScriptCode()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Salin Kode Apps Script</span>
+                        </button>
+                    </div>
+                    <textarea id="gas-script-code" readonly rows="10" class="w-full p-3.5 rounded-2xl bg-slate-900 text-emerald-300 font-mono text-[11px] leading-relaxed focus:outline-none"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Detail Laporan Settlement -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full my-8 overflow-hidden animate-fade-in border border-slate-100">
+            <div class="p-5 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 id="detail-modal-title" class="text-base font-extrabold">Detail Laporan Shift</h3>
+                    <p id="detail-modal-subtitle" class="text-xs text-slate-400">Rincian Waktu, Pecahan & Non-Tunai</p>
+                </div>
+                <button onclick="closeDetailModal()" class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="detail-modal-body" class="p-5 max-h-[78vh] overflow-y-auto space-y-4 text-sm">
+                <!-- Diisi dinamis -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. KODE GOOGLE APPS SCRIPT (Code.gs) UNTUK GENERATOR
+        // =========================================================================
+        const GAS_TEMPLATE_CODE = `// ============================================================================
+// AYAM GEPREK SARJANA (AGS) - GOOGLE APPS SCRIPT BACKEND REAL-TIME
+// ============================================================================
+// Cara pasang:
+// 1. Google Sheets -> Ekstensi -> Apps Script -> Paste kode ini -> Save
+// 2. Deploy -> New deployment -> Web app -> Execute as: Me -> Who has access: Anyone
+// 3. Copy Web App URL dan masukkan ke aplikasi web AGS.
+
+function setupSheets() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  
+  var sheetSettle = ss.getSheetByName('Settlements');
+  if (!sheetSettle) {
+    sheetSettle = ss.insertSheet('Settlements');
+    sheetSettle.appendRow([
+      'ID', 'Tanggal', 'Shift', 'Status',
+      'Modal_Awal', 'Waktu_Setor_Modal', 'Catatan_Modal',
+      'Waktu_Konfirmasi_AGS', 'Catatan_Konfirmasi_AGS',
+      'Modal_Kembali', 'Tunai_Omzet_AGS', 'QRIS', 'Transfer_EDC', 'Online_Delivery', 'Total_Non_Tunai',
+      'Waktu_Tutup_AGS', 'Catatan_Tutup_AGS',
+      'Tunai_Diterima_Pusat', 'Selisih', 'Waktu_Verifikasi_Pusat', 'Catatan_Verifikasi_Pusat',
+      'Updated_At', 'JSON_Data'
+    ]);
+    sheetSettle.setFrozenRows(1);
+  }
+  
+  var sheetConfig = ss.getSheetByName('Config');
+  if (!sheetConfig) {
+    sheetConfig = ss.insertSheet('Config');
+    sheetConfig.appendRow(['Key', 'Value']);
+    sheetConfig.appendRow(['pins', JSON.stringify({ kasir_pusat: '1111', kasir_ags: '2222', manajemen: '9999' })]);
+    sheetConfig.setFrozenRows(1);
+  }
+  
+  return { sheetSettle: sheetSettle, sheetConfig: sheetConfig };
+}
+
+function doGet(e) {
+  try {
+    var sheets = setupSheets();
+    var settleRows = sheets.sheetSettle.getDataRange().getValues();
+    var settlements = [];
+    
+    for (var i = 1; i < settleRows.length; i++) {
+      var jsonStr = settleRows[i][22];
+      if (jsonStr) {
+        try {
+          settlements.push(JSON.parse(jsonStr));
+        } catch (err) {}
+      }
+    }
+    
+    var configRows = sheets.sheetConfig.getDataRange().getValues();
+    var pins = { kasir_pusat: '1111', kasir_ags: '2222', manajemen: '9999' };
+    for (var j = 1; j < configRows.length; j++) {
+      if (configRows[j][0] === 'pins' && configRows[j][1]) {
+        try {
+          pins = JSON.parse(configRows[j][1]);
+        } catch (err) {}
+      }
+    }
+    
+    return ContentService.createTextOutput(JSON.stringify({
+      ok: true,
+      serverTime: new Date().toISOString(),
+      settlements: settlements,
+      pins: pins
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (error) {
+    return ContentService.createTextOutput(JSON.stringify({
+      ok: false,
+      error: error.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.tryLock(10000);
+  
+  try {
+    var sheets = setupSheets();
+    var payload = JSON.parse(e.postData.contents);
+    var action = payload.action;
+    
+    if (action === 'UPSERT_SETTLEMENT') {
+      var item = payload.data;
+      var sheet = sheets.sheetSettle;
+      var data = sheet.getDataRange().getValues();
+      var targetRow = -1;
+      
+      for (var i = 1; i < data.length; i++) {
+        if (String(data[i][0]) === String(item.id)) {
+          targetRow = i + 1;
+          break;
+        }
+      }
+      
+      var rowValues = [
+        item.id,
+        item.tanggal || '',
+        item.shift || '',
+        item.status || '',
+        item.modalAwal ? item.modalAwal.nominal : 0,
+        item.modalAwal ? item.modalAwal.waktuSetor : '',
+        item.modalAwal ? (item.modalAwal.catatan || '') : '',
+        item.konfirmasiAgs ? item.konfirmasiAgs.waktuKonfirmasi : '',
+        item.konfirmasiAgs ? (item.konfirmasiAgs.catatan || '') : '',
+        item.tutupShift ? item.tutupShift.modalKembali : 0,
+        item.tutupShift ? item.tutupShift.uangFisikOmzet : 0,
+        item.tutupShift ? item.tutupShift.qris : 0,
+        item.tutupShift ? item.tutupShift.transfer : 0,
+        item.tutupShift ? item.tutupShift.onlineDelivery : 0,
+        item.tutupShift ? item.tutupShift.totalNonTunai : 0,
+        item.tutupShift ? item.tutupShift.waktuTutup : '',
+        item.tutupShift ? (item.tutupShift.catatan || '') : '',
+        item.verifikasiPusat ? item.verifikasiPusat.uangFisikDiterima : 0,
+        item.verifikasiPusat ? item.verifikasiPusat.selisih : 0,
+        item.verifikasiPusat ? item.verifikasiPusat.waktuVerifikasi : '',
+        item.verifikasiPusat ? (item.verifikasiPusat.catatanSelisih || item.verifikasiPusat.catatanUmum || '') : '',
+        item.updatedAt || new Date().toISOString(),
+        JSON.stringify(item)
+      ];
+      
+      if (targetRow > 0) {
+        sheet.getRange(targetRow, 1, 1, rowValues.length).setValues([rowValues]);
+      } else {
+        sheet.appendRow(rowValues);
+      }
+    } else if (action === 'DELETE_SETTLEMENT') {
+      var delId = payload.id;
+      var sheetDel = sheets.sheetSettle;
+      var rowsDel = sheetDel.getDataRange().getValues();
+      for (var k = 1; k < rowsDel.length; k++) {
+        if (String(rowsDel[k][0]) === String(delId)) {
+          sheetDel.deleteRow(k + 1);
+          break;
+        }
+      }
+    } else if (action === 'UPDATE_PINS') {
+      var cfgSheet = sheets.sheetConfig;
+      var cfgRows = cfgSheet.getDataRange().getValues();
+      var foundPinRow = -1;
+      for (var m = 1; m < cfgRows.length; m++) {
+        if (cfgRows[m][0] === 'pins') {
+          foundPinRow = m + 1;
+          break;
+        }
+      }
+      if (foundPinRow > 0) {
+        cfgSheet.getRange(foundPinRow, 2).setValue(JSON.stringify(payload.pins));
+      } else {
+        cfgSheet.appendRow(['pins', JSON.stringify(payload.pins)]);
+      }
+    }
+    
+    return doGet(e);
+  } catch (error) {
+    return ContentService.createTextOutput(JSON.stringify({
+      ok: false,
+      error: error.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}`;
+
+        // =========================================================================
+        // 2. STATE GLOBAL & KONSTANTA
+        // =========================================================================
+        const STORAGE_KEYS = {
+            GAS_URL: 'ags_gas_url',
+            SETTLEMENTS: 'ags_local_settlements_v2',
+            PINS: 'ags_local_pins_v2'
+        };
+
+        const DENOMINATIONS = [
+            { value: 100000, label: 'Rp 100.000' },
+            { value: 50000,  label: 'Rp 50.000' },
+            { value: 20000,  label: 'Rp 20.000' },
+            { value: 10000,  label: 'Rp 10.000' },
+            { value: 5000,   label: 'Rp 5.000' },
+            { value: 2000,   label: 'Rp 2.000' },
+            { value: 1000,   label: 'Rp 1.000' },
+            { value: 500,    label: 'Rp 500' },
+            { value: 200,    label: 'Rp 200' },
+            { value: 100,    label: 'Rp 100' }
+        ];
+
+        const STATUS_META = {
+            'MENUNGGU_KONFIRMASI_MODAL': {
+                label: 'Menunggu Konfirmasi Modal',
+                badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
+                dotClass: 'bg-amber-500'
+            },
+            'SHIFT_BERJALAN': {
+                label: 'Shift Berjalan',
+                badgeClass: 'bg-blue-100 text-blue-800 border-blue-200',
+                dotClass: 'bg-blue-500'
+            },
+            'MENUNGGU_VERIFIKASI_PUSAT': {
+                label: 'Menunggu Verifikasi',
+                badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
+                dotClass: 'bg-amber-500'
+            },
+            'SELESAI_KLOP': {
+                label: 'KLOP (Sesuai)',
+                badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                dotClass: 'bg-emerald-500'
+            },
+            'SELESAI_SELISIH': {
+                label: 'ADA SELISIH',
+                badgeClass: 'bg-red-100 text-red-800 border-red-200',
+                dotClass: 'bg-red-500'
+            }
+        };
+
+        window.appState = {
+            view: 'landing', // 'landing' | 'kasir_pusat' | 'kasir_ags' | 'manajemen'
+            selectedDate: getTodayStr(),
+            selectedShift: 'Shift 1 - Pagi',
+            gasUrl: '',
+            isSyncing: false,
+            lastSyncOk: false,
+            syncIntervalId: null,
+            pendingRole: null,
+            settlements: [],
+            pins: {
+                kasir_pusat: '1111',
+                kasir_ags: '2222',
+                manajemen: '9999'
+            },
+            // Opsi UI sementara
+            pusatEditModalMode: false,
+            pusatVerifyCustomMode: false,
+            agsModalSameAsInitial: true,
+            // Filter Manajemen
+            mgmtDateFilter: getTodayStr(),
+            mgmtShiftFilter: 'ALL',
+            mgmtStatusFilter: 'ALL'
+        };
+
+        // =========================================================================
+        // 3. UTILITAS FORMAT & HELPER
+        // =========================================================================
+        function getTodayStr() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            return new Date(now.getTime() - offset).toISOString().split('T')[0];
+        }
+
+        function getYesterdayStr() {
+            const now = new Date();
+            now.setDate(now.getDate() - 1);
+            const offset = now.getTimezoneOffset() * 60000;
+            return new Date(now.getTime() - offset).toISOString().split('T')[0];
+        }
+
+        function formatRupiah(num) {
+            const n = Number(num) || 0;
+            const prefix = n < 0 ? '-Rp ' : 'Rp ';
+            return prefix + Math.abs(n).toLocaleString('id-ID');
+        }
+
+        function formatRupiahSigned(num) {
+            const n = Number(num) || 0;
+            if (n === 0) return 'Rp 0';
+            const prefix = n > 0 ? '+Rp ' : '-Rp ';
+            return prefix + Math.abs(n).toLocaleString('id-ID');
+        }
+
+        function formatTanggalIndo(dateStr) {
+            if (!dateStr) return '-';
+            const [y, m, d] = dateStr.split('-');
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            return `${parseInt(d, 10)} ${months[parseInt(m, 10) - 1]} ${y}`;
+        }
+
+        function formatJam(isoStr) {
+            if (!isoStr) return '-';
+            try {
+                const d = new Date(isoStr);
+                return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            } catch {
+                return '-';
+            }
+        }
+
+        function renderStatusBadge(status) {
+            const meta = STATUS_META[status] || STATUS_META['MENUNGGU_KONFIRMASI_MODAL'];
+            return `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${meta.badgeClass}">
+                    <span class="w-2 h-2 rounded-full ${meta.dotClass}"></span>
+                    <span>${meta.label}</span>
+                </span>
+            `;
+        }
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styleMap = {
+                success: 'bg-slate-900 text-white border-emerald-500',
+                error: 'bg-red-600 text-white border-red-800',
+                info: 'bg-amber-500 text-slate-950 border-amber-700'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg border-l-4 text-xs sm:text-sm font-semibold animate-fade-in ${styleMap[type] || styleMap.success}`;
+            toast.innerHTML = `<span class="flex-1">${msg}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.2s ease';
+                setTimeout(() => toast.remove(), 200);
+            }, 3000);
+        }
+
+        function getActiveShiftRecord() {
+            const { settlements, selectedDate, selectedShift } = window.appState;
+            return settlements.find(s => s.tanggal === selectedDate && s.shift === selectedShift) || null;
+        }
+
+        // =========================================================================
+        // 4. KONEKSI REAL-TIME GOOGLE APPS SCRIPT & LOCAL STORAGE
+        // =========================================================================
+        function initStorageAndSync() {
+            // 1. Cek parameter ?gas=... pada URL terlebih dahulu
+            const urlParams = new URLSearchParams(window.location.search);
+            const paramGas = urlParams.get('gas');
+            if (paramGas && paramGas.startsWith('http')) {
+                localStorage.setItem(STORAGE_KEYS.GAS_URL, paramGas.trim());
+                // Bersihkan URL bar agar rapi tanpa menghilangkan state
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+
+            // 2. Muat URL GAS & cache lokal
+            window.appState.gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || '';
+            try {
+                const cachedSettle = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTLEMENTS) || '[]');
+                if (Array.isArray(cachedSettle)) window.appState.settlements = cachedSettle;
+                const cachedPins = JSON.parse(localStorage.getItem(STORAGE_KEYS.PINS) || 'null');
+                if (cachedPins) window.appState.pins = { ...window.appState.pins, ...cachedPins };
+            } catch (e) {
+                console.warn('Cache lokal kosong/reset');
+            }
+
+            document.getElementById('gas-script-code').value = GAS_TEMPLATE_CODE;
+            updateConnectionBadge();
+
+            // 3. Jika URL GAS ada, jalankan sync awal & polling 5 detik
+            if (window.appState.gasUrl) {
+                fetchFromGas(true);
+                startPollingGas();
+            }
+
+            renderApp();
+        }
+
+        function startPollingGas() {
+            if (window.appState.syncIntervalId) clearInterval(window.appState.syncIntervalId);
+            window.appState.syncIntervalId = setInterval(() => {
+                // Jangan timpa DOM saat user sedang aktif mengetik di input form tertentu agar fokus tidak hilang,
+                // tapi tetap perbarui data di latar belakang jika sedang di landing atau manajemen
+                if (window.appState.gasUrl && !window.appState.isSyncing) {
+                    const activeTag = document.activeElement ? document.activeElement.tagName : '';
+                    const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+                    fetchFromGas(!isTyping);
+                }
+            }, 5000);
+        }
+
+        async function fetchFromGas(shouldRenderAfter = true) {
+            const url = window.appState.gasUrl;
+            if (!url) return false;
+
+            window.appState.isSyncing = true;
+            try {
+                const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`, {
+                    method: 'GET',
+                    redirect: 'follow'
+                });
+                const data = await res.json();
+                if (data && data.ok) {
+                    window.appState.settlements = sortSettlements(data.settlements || []);
+                    if (data.pins) window.appState.pins = { ...window.appState.pins, ...data.pins };
+                    window.appState.lastSyncOk = true;
+                    saveLocalCache();
+                    updateConnectionBadge();
+                    if (shouldRenderAfter) renderApp();
+                    return true;
+                }
+                throw new Error(data.error || 'Respons tidak valid');
+            } catch (err) {
+                console.warn('Gagal polling Google Apps Script:', err);
+                window.appState.lastSyncOk = false;
+                updateConnectionBadge();
+                return false;
+            } finally {
+                window.appState.isSyncing = false;
+            }
+        }
+
+        async function postToGas(payload) {
+            const url = window.appState.gasUrl;
+            if (!url) return false;
+
+            window.appState.isSyncing = true;
+            updateConnectionBadge();
+            try {
+                // Gunakan text/plain;charset=utf-8 agar tidak kena blokir CORS preflight OPTIONS di Google Apps Script
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload),
+                    redirect: 'follow'
+                });
+                const data = await res.json();
+                if (data && data.ok) {
+                    window.appState.settlements = sortSettlements(data.settlements || []);
+                    if (data.pins) window.appState.pins = { ...window.appState.pins, ...data.pins };
+                    window.appState.lastSyncOk = true;
+                    saveLocalCache();
+                    return true;
+                }
+                throw new Error(data.error || 'Gagal menyimpan ke Google Sheet');
+            } catch (err) {
+                console.error('Error POST GAS:', err);
+                window.appState.lastSyncOk = false;
+                showToast('Gagal sinkron ke Google Sheet. Data tersimpan di perangkat ini.', 'error');
+                return false;
+            } finally {
+                window.appState.isSyncing = false;
+                updateConnectionBadge();
+            }
+        }
+
+        function sortSettlements(list) {
+            return [...list].sort((a, b) => {
+                if (a.tanggal !== b.tanggal) return (b.tanggal || '').localeCompare(a.tanggal || '');
+                return (b.shift || '').localeCompare(a.shift || '');
+            });
+        }
+
+        function saveLocalCache() {
+            localStorage.setItem(STORAGE_KEYS.SETTLEMENTS, JSON.stringify(window.appState.settlements));
+            localStorage.setItem(STORAGE_KEYS.PINS, JSON.stringify(window.appState.pins));
+        }
+
+        async function persistSettlement(record) {
+            // Update state lokal segera agar responsif (optimistic UI)
+            const idx = window.appState.settlements.findIndex(s => s.id === record.id);
+            if (idx >= 0) {
+                window.appState.settlements[idx] = record;
+            } else {
+                window.appState.settlements.unshift(record);
+            }
+            window.appState.settlements = sortSettlements(window.appState.settlements);
+            saveLocalCache();
+            renderApp();
+
+            // Jika terhubung Google Apps Script, kirim POST real-time
+            if (window.appState.gasUrl) {
+                await postToGas({ action: 'UPSERT_SETTLEMENT', data: record });
+                renderApp();
+            }
+        }
+
+        async function deleteSettlementRecord(id) {
+            window.appState.settlements = window.appState.settlements.filter(s => s.id !== id);
+            saveLocalCache();
+            renderApp();
+
+            if (window.appState.gasUrl) {
+                await postToGas({ action: 'DELETE_SETTLEMENT', id });
+                renderApp();
+            }
+        }
+
+        function updateConnectionBadge() {
+            const btn = document.getElementById('sync-status-btn');
+            const dot = document.getElementById('sync-dot');
+            const label = document.getElementById('sync-label');
+            if (!btn) return;
+
+            if (window.appState.gasUrl) {
+                if (window.appState.lastSyncOk) {
+                    btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100';
+                    dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+                    label.textContent = 'Live Google Sheet';
+                } else {
+                    btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100';
+                    dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                    label.textContent = 'Menghubungkan Sheet...';
+                }
+            } else {
+                btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                label.textContent = 'Mode Lokal • Setup';
+            }
+        }
+
+        // Modal Pengaturan GAS Handlers
+        window.openGasModal = function() {
+            document.getElementById('gas-url-input').value = window.appState.gasUrl || '';
+            const modal = document.getElementById('gas-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        };
+
+        window.closeGasModal = function() {
+            const modal = document.getElementById('gas-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.saveAndTestGasUrl = async function() {
+            const raw = document.getElementById('gas-url-input').value.trim();
+            if (!raw || !raw.startsWith('https://script.google.com/')) {
+                showToast('Masukkan URL Web App Google Apps Script yang valid (https://script.google.com/...).', 'error');
+                return;
+            }
+            const btn = document.getElementById('btn-test-gas');
+            btn.disabled = true;
+            btn.innerHTML = '<span>Menghubungkan...</span>';
+
+            window.appState.gasUrl = raw;
+            localStorage.setItem(STORAGE_KEYS.GAS_URL, raw);
+
+            const ok = await fetchFromGas(true);
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="plug-zap" class="w-4 h-4"></i><span>Simpan & Hubungkan</span>';
+            lucide.createIcons();
+
+            if (ok) {
+                startPollingGas();
+                showToast('Berhasil terhubung ke Google Sheets secara real-time!', 'success');
+                closeGasModal();
+            } else {
+                showToast('Gagal terhubung. Pastikan deployment diatur ke "Who has access: Anyone".', 'error');
+            }
+        };
+
+        window.disconnectGasUrl = function() {
+            window.appState.gasUrl = '';
+            window.appState.lastSyncOk = false;
+            localStorage.removeItem(STORAGE_KEYS.GAS_URL);
+            document.getElementById('gas-url-input').value = '';
+            if (window.appState.syncIntervalId) clearInterval(window.appState.syncIntervalId);
+            updateConnectionBadge();
+            showToast('Koneksi Google Sheet diputus. Beralih ke Mode Lokal.', 'info');
+        };
+
+        window.copyGasScriptCode = function() {
+            const ta = document.getElementById('gas-script-code');
+            ta.select();
+            document.execCommand('copy');
+            showToast('Kode Apps Script berhasil disalin!', 'success');
+        };
+
+        window.copyShareableGasLink = function() {
+            const url = document.getElementById('gas-url-input').value.trim() || window.appState.gasUrl;
+            if (!url) {
+                showToast('Isi dan hubungkan URL Web App terlebih dahulu.', 'error');
+                return;
+            }
+            const baseUrl = window.location.href.split('?')[0];
+            const shareUrl = `${baseUrl}?gas=${encodeURIComponent(url)}`;
+            const temp = document.createElement('textarea');
+            temp.value = shareUrl;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Link siap pakai untuk kasir berhasil disalin!', 'success');
+        };
+
+        // =========================================================================
+        // 5. NAVIGASI & OTENTIKASI PIN 4 DIGIT
+        // =========================================================================
+        const ROLE_LABELS = {
+            kasir_pusat: 'Kasir Pusat',
+            kasir_ags: 'Kasir AGS',
+            manajemen: 'Manajemen'
+        };
+
+        window.openRolePin = function(role) {
+            window.appState.pendingRole = role;
+            document.getElementById('pin-modal-title').textContent = `Masuk: ${ROLE_LABELS[role]}`;
+            document.getElementById('pin-hint-text').textContent = `PIN Default: ${window.appState.pins[role]}`;
+            document.getElementById('pin-input').value = '';
+            document.getElementById('pin-error').classList.add('hidden');
+            const modal = document.getElementById('pin-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('pin-input').focus(), 80);
+        };
+
+        window.closePinModal = function() {
+            const modal = document.getElementById('pin-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            window.appState.pendingRole = null;
+        };
+
+        window.appendPin = function(d) {
+            const inp = document.getElementById('pin-input');
+            if (inp.value.length < 4) {
+                inp.value += d;
+                document.getElementById('pin-error').classList.add('hidden');
+                if (inp.value.length === 4) {
+                    setTimeout(verifyPin, 120);
+                }
+            }
+        };
+
+        window.backspacePin = function() {
+            const inp = document.getElementById('pin-input');
+            inp.value = inp.value.slice(0, -1);
+        };
+
+        window.clearPin = function() {
+            document.getElementById('pin-input').value = '';
+            document.getElementById('pin-error').classList.add('hidden');
+        };
+
+        window.handlePinAutoSubmit = function(inp) {
+            inp.value = inp.value.replace(/\D/g, '').slice(0, 4);
+            document.getElementById('pin-error').classList.add('hidden');
+            if (inp.value.length === 4) {
+                setTimeout(verifyPin, 120);
+            }
+        };
+
+        window.verifyPin = function() {
+            const role = window.appState.pendingRole;
+            if (!role) return;
+            const entered = document.getElementById('pin-input').value.trim();
+            if (entered === String(window.appState.pins[role])) {
+                closePinModal();
+                navigateTo(role);
+            } else {
+                document.getElementById('pin-error').classList.remove('hidden');
+                document.getElementById('pin-input').value = '';
+            }
+        };
+
+        window.navigateTo = function(view) {
+            window.appState.view = view;
+            window.appState.pusatEditModalMode = false;
+            window.appState.pusatVerifyCustomMode = false;
+            window.onCalcChangeCallback = null;
+
+            const homeBtn = document.getElementById('home-btn');
+            if (view === 'landing') {
+                homeBtn.classList.add('hidden');
+                homeBtn.classList.remove('flex');
+            } else {
+                homeBtn.classList.remove('hidden');
+                homeBtn.classList.add('flex');
+            }
+            renderApp();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        // =========================================================================
+        // 6. KOMPONEN INPUT UANG DUAL-MODE (REUSABLE & INTUITIF)
+        // =========================================================================
+        window.calcState = {};
+
+        function ensureCalc(id, defaultTotal = 0, defaultDenoms = null) {
+            if (!window.calcState[id]) {
+                const denoms = {};
+                DENOMINATIONS.forEach(d => {
+                    denoms[d.value] = defaultDenoms && defaultDenoms[d.value] ? Number(defaultDenoms[d.value]) : 0;
+                });
+                const hasDenoms = defaultDenoms && Object.values(denoms).some(v => v > 0);
+                window.calcState[id] = {
+                    tab: hasDenoms ? 'pecahan' : 'total',
+                    total: Number(defaultTotal) || 0,
+                    denoms
+                };
+            }
+        }
+
+        function resetCalc(id, defaultTotal = 0, defaultDenoms = null) {
+            delete window.calcState[id];
+            ensureCalc(id, defaultTotal, defaultDenoms);
+        }
+
+        function readCalc(id) {
+            const st = window.calcState[id];
+            if (!st) return { total: 0, mode: 'total', pecahan: null };
+            if (st.tab === 'total') {
+                return { total: Number(st.total) || 0, mode: 'total', pecahan: null };
+            }
+            let sum = 0;
+            const pecahan = {};
+            DENOMINATIONS.forEach(d => {
+                const qty = parseInt(st.denoms[d.value], 10) || 0;
+                if (qty > 0) {
+                    pecahan[d.value] = qty;
+                    sum += qty * d.value;
+                }
+            });
+            return { total: sum, mode: 'pecahan', pecahan };
+        }
+
+        function renderDualMoneyInput(id, label) {
+            ensureCalc(id, 0);
+            const st = window.calcState[id];
+            const res = readCalc(id);
+
+            const quickAdds = [
+                { label: '+50rb', val: 50000 },
+                { label: '+100rb', val: 100000 },
+                { label: '+500rb', val: 500000 },
+                { label: '+1jt', val: 1000000 }
+            ];
+
+            return `
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs sm:text-sm font-bold text-slate-800">${label}</span>
+                        <div class="inline-flex p-1 rounded-xl bg-slate-200/80">
+                            <button type="button" onclick="setCalcTab('${id}', 'total')"
+                                class="px-3 py-1 rounded-lg text-xs font-bold transition-all ${st.tab === 'total' ? 'bg-white text-orange-600 shadow-xs' : 'text-slate-600'}">
+                                Ketik Total
+                            </button>
+                            <button type="button" onclick="setCalcTab('${id}', 'pecahan')"
+                                class="px-3 py-1 rounded-lg text-xs font-bold transition-all ${st.tab === 'pecahan' ? 'bg-white text-orange-600 shadow-xs' : 'text-slate-600'}">
+                                Hitung Pecahan
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tab 1: Ketik Total -->
+                    <div class="${st.tab === 'total' ? 'block' : 'hidden'} space-y-2.5">
+                        <div class="relative">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-extrabold text-base">Rp</span>
+                            <input type="text" inputmode="numeric" id="calc-inp-${id}"
+                                value="${st.total > 0 ? st.total.toLocaleString('id-ID') : ''}"
+                                placeholder="0"
+                                oninput="onDirectMoneyType('${id}', this)"
+                                class="w-full pl-12 pr-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-orange-500 focus:outline-none bg-white text-xl sm:text-2xl font-extrabold text-slate-900">
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            ${quickAdds.map(q => `
+                                <button type="button" onclick="addQuickMoney('${id}', ${q.val})"
+                                    class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-orange-50 hover:text-orange-700 border border-slate-200 text-xs font-bold text-slate-700 transition-colors">
+                                    ${q.label}
+                                </button>
+                            `).join('')}
+                            <button type="button" onclick="resetQuickMoney('${id}')"
+                                class="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold ml-auto">
+                                Reset
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tab 2: Hitung Pecahan -->
+                    <div class="${st.tab === 'pecahan' ? 'block' : 'hidden'} space-y-1.5 max-h-72 overflow-y-auto pr-1">
+                        ${DENOMINATIONS.map(d => {
+                            const qty = st.denoms[d.value] || 0;
+                            const sub = qty * d.value;
+                            return `
+                                <div class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200/80">
+                                    <span class="text-xs sm:text-sm font-bold text-slate-800 min-w-[95px]">${d.label}</span>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" onclick="stepCalcDenom('${id}', ${d.value}, -1)"
+                                            class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">-</button>
+                                        <input type="number" min="0" inputmode="numeric" value="${qty || ''}" placeholder="0"
+                                            oninput="typeCalcDenom('${id}', ${d.value}, this.value)"
+                                            class="w-14 h-8 text-center text-sm font-bold rounded-lg border border-slate-300 focus:border-orange-500 focus:outline-none">
+                                        <button type="button" onclick="stepCalcDenom('${id}', ${d.value}, 1)"
+                                            class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">+</button>
+                                    </div>
+                                    <span id="calc-sub-${id}-${d.value}" class="text-xs sm:text-sm font-bold min-w-[90px] text-right ${sub > 0 ? 'text-emerald-700' : 'text-slate-400'}">
+                                        ${formatRupiah(sub)}
+                                    </span>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    <!-- Bar Subtotal Otomatis -->
+                    <div class="flex items-center justify-between pt-2.5 border-t border-slate-200/80">
+                        <span class="text-xs font-bold text-slate-500">Total Terhitung:</span>
+                        <span id="calc-total-${id}" class="text-lg font-extrabold text-orange-600">${formatRupiah(res.total)}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.setCalcTab = function(id, tab) {
+            ensureCalc(id);
+            window.calcState[id].tab = tab;
+            renderApp();
+        };
+
+        window.onDirectMoneyType = function(id, el) {
+            ensureCalc(id);
+            const digits = el.value.replace(/\D/g, '');
+            const num = parseInt(digits, 10) || 0;
+            window.calcState[id].total = num;
+            el.value = num > 0 ? num.toLocaleString('id-ID') : '';
+            syncCalcTotalUI(id);
+        };
+
+        window.addQuickMoney = function(id, addVal) {
+            ensureCalc(id);
+            window.calcState[id].total = (Number(window.calcState[id].total) || 0) + addVal;
+            const inp = document.getElementById(`calc-inp-${id}`);
+            if (inp) inp.value = window.calcState[id].total.toLocaleString('id-ID');
+            syncCalcTotalUI(id);
+        };
+
+        window.resetQuickMoney = function(id) {
+            ensureCalc(id);
+            window.calcState[id].total = 0;
+            const inp = document.getElementById(`calc-inp-${id}`);
+            if (inp) inp.value = '';
+            syncCalcTotalUI(id);
+        };
+
+        window.stepCalcDenom = function(id, denom, delta) {
+            ensureCalc(id);
+            const cur = parseInt(window.calcState[id].denoms[denom], 10) || 0;
+            window.calcState[id].denoms[denom] = Math.max(0, cur + delta);
+            renderApp();
+        };
+
+        window.typeCalcDenom = function(id, denom, val) {
+            ensureCalc(id);
+            const qty = Math.max(0, parseInt(val, 10) || 0);
+            window.calcState[id].denoms[denom] = qty;
+            const subEl = document.getElementById(`calc-sub-${id}-${denom}`);
+            if (subEl) {
+                const sub = qty * denom;
+                subEl.textContent = formatRupiah(sub);
+                subEl.className = `text-xs sm:text-sm font-bold min-w-[90px] text-right ${sub > 0 ? 'text-emerald-700' : 'text-slate-400'}`;
+            }
+            syncCalcTotalUI(id);
+        };
+
+        function syncCalcTotalUI(id) {
+            const res = readCalc(id);
+            const el = document.getElementById(`calc-total-${id}`);
+            if (el) el.textContent = formatRupiah(res.total);
+            if (typeof window.onCalcChangeCallback === 'function') {
+                window.onCalcChangeCallback(id, res.total);
+            }
+        }
+
+        // Helper format input angka Rupiah biasa
+        window.formatSimpleMoney = function(el) {
+            const digits = el.value.replace(/\D/g, '');
+            const num = parseInt(digits, 10) || 0;
+            el.value = num > 0 ? num.toLocaleString('id-ID') : '';
+            if (typeof window.recalcNonTunaiTotal === 'function') {
+                window.recalcNonTunaiTotal();
+            }
+        };
+
+        function parseRupiahStr(str) {
+            if (!str) return 0;
+            return parseInt(String(str).replace(/\D/g, ''), 10) || 0;
+        }
+
+        // =========================================================================
+        // 7. KOMPONEN PEMILIH TANGGAL & SHIFT (SHARED)
+        // =========================================================================
+        function renderDateAndShiftSelector() {
+            const { selectedDate, selectedShift } = window.appState;
+            return `
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    <!-- Pemilih Tanggal -->
+                    <div class="flex items-center gap-2">
+                        <div class="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="calendar" class="w-4 h-4"></i>
+                        </div>
+                        <input type="date" value="${selectedDate}" onchange="changeSelectedDate(this.value)"
+                            class="w-full sm:w-auto px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-900 focus:border-orange-500 focus:outline-none">
+                    </div>
+
+                    <!-- Tab Shift 1 vs Shift 2 -->
+                    <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 border border-slate-200/70">
+                        <button type="button" onclick="changeSelectedShift('Shift 1 - Pagi')"
+                            class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${selectedShift === 'Shift 1 - Pagi' ? 'bg-white text-orange-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+                            Shift 1 (Pagi)
+                        </button>
+                        <button type="button" onclick="changeSelectedShift('Shift 2 - Sore')"
+                            class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${selectedShift === 'Shift 2 - Sore' ? 'bg-white text-orange-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+                            Shift 2 (Sore)
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.changeSelectedDate = function(val) {
+            if (!val) return;
+            window.appState.selectedDate = val;
+            window.appState.pusatEditModalMode = false;
+            window.appState.pusatVerifyCustomMode = false;
+            renderApp();
+        };
+
+        window.changeSelectedShift = function(shift) {
+            window.appState.selectedShift = shift;
+            window.appState.pusatEditModalMode = false;
+            window.appState.pusatVerifyCustomMode = false;
+            renderApp();
+        };
+
+        // =========================================================================
+        // 8. HALAMAN UTAMA (LANDING PAGE SIMPLE & JELAS)
+        // =========================================================================
+        function renderLandingPage() {
+            const rec = getActiveShiftRecord();
+            const status = rec ? rec.status : 'BELUM_DIMULAI';
+
+            // Tentukan langkah aktif (1..4) & pesan panduan singkat
+            let currentStep = 1;
+            let guideText = 'Langkah selanjutnya: Kasir Pusat menginput Modal Awal untuk memulai shift ini.';
+            let guideBg = 'bg-amber-50 border-amber-200 text-amber-900';
+
+            if (status === 'MENUNGGU_KONFIRMASI_MODAL') {
+                currentStep = 2;
+                guideText = 'Menunggu Kasir AGS mengonfirmasi penerimaan modal awal.';
+                guideBg = 'bg-amber-50 border-amber-200 text-amber-900';
+            } else if (status === 'SHIFT_BERJALAN') {
+                currentStep = 3;
+                guideText = 'Shift sedang berjalan. Di akhir shift, Kasir AGS menghitung & mengirim laporan tutup shift.';
+                guideBg = 'bg-blue-50 border-blue-200 text-blue-900';
+            } else if (status === 'MENUNGGU_VERIFIKASI_PUSAT') {
+                currentStep = 4;
+                guideText = 'Laporan tutup shift sudah masuk! Menunggu Kasir Pusat memverifikasi uang setoran.';
+                guideBg = 'bg-amber-50 border-amber-200 text-amber-900';
+            } else if (status === 'SELESAI_KLOP') {
+                currentStep = 5;
+                guideText = 'Shift ini telah selesai diverifikasi dengan status KLOP (Sesuai).';
+                guideBg = 'bg-emerald-50 border-emerald-200 text-emerald-900';
+            } else if (status === 'SELESAI_SELISIH') {
+                currentStep = 5;
+                guideText = `Shift ini selesai diverifikasi dengan catatan SELISIH (${formatRupiahSigned(rec.verifikasiPusat?.selisih || 0)}).`;
+                guideBg = 'bg-red-50 border-red-200 text-red-900';
+            }
+
+            const steps = [
+                { num: 1, title: 'Modal Awal', role: 'Kasir Pusat', done: currentStep > 1, active: currentStep === 1 },
+                { num: 2, title: 'Konfirmasi Modal', role: 'Kasir AGS', done: currentStep > 2, active: currentStep === 2 },
+                { num: 3, title: 'Hitung Tutup Shift', role: 'Kasir AGS', done: currentStep > 3, active: currentStep === 3 },
+                { num: 4, title: 'Verifikasi Setoran', role: 'Kasir Pusat', done: currentStep > 4, active: currentStep === 4 }
+            ];
+
+            return `
+                <div class="space-y-6 animate-fade-in">
+                    <!-- 1. Bar Filter Tanggal & Shift -->
+                    ${renderDateAndShiftSelector()}
+
+                    <!-- 2. Kartu Alur Status Shift (4 Langkah Visual) -->
+                    <section class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Progres ${window.appState.selectedShift}</span>
+                                <h2 class="text-lg font-extrabold text-slate-900">${formatTanggalIndo(window.appState.selectedDate)}</h2>
+                            </div>
+                            ${rec ? renderStatusBadge(rec.status) : `
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                                    <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                                    <span>Belum Dimulai</span>
+                                </span>
+                            `}
+                        </div>
+
+                        <!-- 4 Stepper Visual -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            ${steps.map(s => {
+                                let cardStyle = 'bg-slate-50 border-slate-200/80 text-slate-400';
+                                let numBadge = 'bg-slate-200 text-slate-600';
+                                if (s.done) {
+                                    cardStyle = 'bg-emerald-50/70 border-emerald-200 text-emerald-900';
+                                    numBadge = 'bg-emerald-600 text-white';
+                                } else if (s.active) {
+                                    cardStyle = 'bg-orange-50 border-orange-300 text-orange-950 ring-2 ring-orange-500/20';
+                                    numBadge = 'bg-orange-600 text-white';
+                                }
+                                return `
+                                    <div class="p-3.5 rounded-2xl border ${cardStyle} flex flex-col justify-between gap-2">
+                                        <div class="flex items-center justify-between">
+                                            <span class="w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center ${numBadge}">
+                                                ${s.done ? '✓' : s.num}
+                                            </span>
+                                            <span class="text-[10px] font-bold uppercase opacity-75">${s.role}</span>
+                                        </div>
+                                        <div class="text-xs sm:text-sm font-extrabold leading-snug">${s.title}</div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        <!-- Ringkasan Angka Singkat jika sudah ada data -->
+                        ${rec ? `
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
+                                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                                    <span class="text-[11px] text-slate-400 block">Modal Awal</span>
+                                    <strong class="text-sm font-extrabold text-slate-900">${formatRupiah(rec.modalAwal?.nominal || 0)}</strong>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                                    <span class="text-[11px] text-slate-400 block">Setoran Tunai AGS</span>
+                                    <strong class="text-sm font-extrabold text-slate-900">${rec.tutupShift ? formatRupiah(rec.tutupShift.uangFisikOmzet) : '-'}</strong>
+                                </div>
+                                <div class="col-span-2 sm:col-span-1 p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+                                    <div>
+                                        <span class="text-[11px] text-slate-400 block">Total Non-Tunai</span>
+                                        <strong class="text-sm font-extrabold text-blue-700">${rec.tutupShift ? formatRupiah(rec.tutupShift.totalNonTunai) : '-'}</strong>
+                                    </div>
+                                    <button onclick="openDetailModal('${rec.id}')" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700">
+                                        Detail
+                                    </button>
+                                </div>
+                            </div>
+                        ` : ''}
+
+                        <!-- Panduan Langkah Selanjutnya -->
+                        <div class="p-3.5 rounded-xl border text-xs sm:text-sm font-medium flex items-center gap-2.5 ${guideBg}">
+                            <i data-lucide="info" class="w-4 h-4 shrink-0"></i>
+                            <span>${guideText}</span>
+                        </div>
+                    </section>
+
+                    <!-- 3. Tiga Kartu Masuk Peran (Besar & Mudah Diklik) -->
+                    <section class="space-y-3">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 px-1">Pilih Peran Anda untuk Masuk</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <!-- Kasir Pusat -->
+                            <button onclick="openRolePin('kasir_pusat')" class="bg-white rounded-2xl p-5 border-2 border-slate-200/80 hover:border-orange-500 active:scale-[0.99] shadow-xs hover:shadow-md transition-all text-left flex flex-col justify-between gap-4 group">
+                                <div class="flex items-center justify-between">
+                                    <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center group-hover:bg-orange-600 group-hover:text-white transition-colors">
+                                        <i data-lucide="landmark" class="w-6 h-6"></i>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">PIN</span>
+                                </div>
+                                <div>
+                                    <h4 class="text-lg font-extrabold text-slate-900">Kasir Pusat</h4>
+                                    <p class="text-xs text-slate-500 mt-1">Setor modal awal & verifikasi setoran akhir shift.</p>
+                                </div>
+                            </button>
+
+                            <!-- Kasir AGS -->
+                            <button onclick="openRolePin('kasir_ags')" class="bg-white rounded-2xl p-5 border-2 border-slate-200/80 hover:border-orange-500 active:scale-[0.99] shadow-xs hover:shadow-md transition-all text-left flex flex-col justify-between gap-4 group">
+                                <div class="flex items-center justify-between">
+                                    <div class="w-12 h-12 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center group-hover:bg-orange-600 group-hover:text-white transition-colors">
+                                        <i data-lucide="store" class="w-6 h-6"></i>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">PIN</span>
+                                </div>
+                                <div>
+                                    <h4 class="text-lg font-extrabold text-slate-900">Kasir AGS</h4>
+                                    <p class="text-xs text-slate-500 mt-1">Konfirmasi modal awal & hitung tutup shift.</p>
+                                </div>
+                            </button>
+
+                            <!-- Manajemen -->
+                            <button onclick="openRolePin('manajemen')" class="bg-white rounded-2xl p-5 border-2 border-slate-200/80 hover:border-slate-900 active:scale-[0.99] shadow-xs hover:shadow-md transition-all text-left flex flex-col justify-between gap-4 group">
+                                <div class="flex items-center justify-between">
+                                    <div class="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center">
+                                        <i data-lucide="bar-chart-3" class="w-6 h-6"></i>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">PIN</span>
+                                </div>
+                                <div>
+                                    <h4 class="text-lg font-extrabold text-slate-900">Manajemen</h4>
+                                    <p class="text-xs text-slate-500 mt-1">Pantau laporan, filter tanggal, & kontrol.</p>
+                                </div>
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 9. TAMPILAN PERAN: KASIR PUSAT
+        // =========================================================================
+        function renderKasirPusatView() {
+            const rec = getActiveShiftRecord();
+            const isEditingModal = window.appState.pusatEditModalMode;
+
+            // Kondisi 1: Modal Awal belum diinput (atau sedang diedit sebelum dikonfirmasi AGS)
+            if (!rec || (rec.status === 'MENUNGGU_KONFIRMASI_MODAL' && isEditingModal)) {
+                if (rec && isEditingModal) {
+                    ensureCalc('pusat_modal_input', rec.modalAwal?.nominal || 0, rec.modalAwal?.pecahan || null);
+                } else {
+                    ensureCalc('pusat_modal_input', 0);
+                }
+
+                return `
+                    <div class="space-y-5 animate-fade-in">
+                        ${renderDateAndShiftSelector()}
+
+                        <form onsubmit="handlePusatSubmitModal(event)" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                                <div>
+                                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-600">Kasir Pusat • Tahap 1</span>
+                                    <h2 class="text-lg font-extrabold text-slate-900">Input Modal Awal Shift</h2>
+                                </div>
+                                ${isEditingModal ? `
+                                    <button type="button" onclick="window.appState.pusatEditModalMode=false; renderApp();" class="text-xs font-bold text-slate-500 hover:text-slate-800">Batal Edit</button>
+                                ` : ''}
+                            </div>
+
+                            ${renderDualMoneyInput('pusat_modal_input', 'Nominal Modal Awal Diberikan')}
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Catatan (Opsional)</label>
+                                <input type="text" id="pusat-modal-note" value="${rec?.modalAwal?.catatan || ''}" placeholder="Contoh: Uang receh kembalian lengkap..."
+                                    class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-sm focus:border-orange-500 focus:outline-none">
+                            </div>
+
+                            <button type="submit" class="w-full py-4 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2">
+                                <i data-lucide="send" class="w-4 h-4"></i>
+                                <span>Kirim Modal Awal</span>
+                            </button>
+                        </form>
+                    </div>
+                `;
+            }
+
+            // Kondisi 2: Modal sudah dikirim & menunggu konfirmasi atau proses shift Kasir AGS
+            if (rec.status === 'MENUNGGU_KONFIRMASI_MODAL' || rec.status === 'SHIFT_BERJALAN') {
+                return `
+                    <div class="space-y-5 animate-fade-in">
+                        ${renderDateAndShiftSelector()}
+
+                        <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <span class="text-xs font-bold text-slate-400">Kasir Pusat</span>
+                                    <h2 class="text-lg font-extrabold text-slate-900">Modal Awal Sudah Dikirim</h2>
+                                </div>
+                                ${renderStatusBadge(rec.status)}
+                            </div>
+
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                                <span class="text-xs text-slate-500">Nominal Modal Awal Diserahkan:</span>
+                                <div class="text-2xl font-extrabold text-slate-900">${formatRupiah(rec.modalAwal?.nominal || 0)}</div>
+                                <p class="text-xs text-slate-400">Dikirim pukul ${formatJam(rec.modalAwal?.waktuSetor)}</p>
+                            </div>
+
+                            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                                ${rec.status === 'MENUNGGU_KONFIRMASI_MODAL' 
+                                    ? 'Menunggu Kasir AGS mengecek uang fisik modal dan menekan tombol konfirmasi.' 
+                                    : 'Kasir AGS sudah mengonfirmasi modal awal dan shift sedang berjalan. Form verifikasi akan muncul otomatis setelah Kasir AGS mengirim laporan tutup shift.'}
+                            </p>
+
+                            ${rec.status === 'MENUNGGU_KONFIRMASI_MODAL' ? `
+                                <button type="button" onclick="window.appState.pusatEditModalMode=true; renderApp();" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5">
+                                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                    <span>Edit Nominal Modal Awal</span>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Kondisi 3: Kasir AGS sudah mengirim laporan tutup shift -> Form Verifikasi Akhir
+            if (rec.status === 'MENUNGGU_VERIFIKASI_PUSAT') {
+                const tutup = rec.tutupShift || {};
+                const agsOmzet = Number(tutup.uangFisikOmzet) || 0;
+                const isCustom = window.appState.pusatVerifyCustomMode;
+
+                ensureCalc('pusat_verify_input', agsOmzet);
+                const receivedVal = isCustom ? readCalc('pusat_verify_input').total : agsOmzet;
+                const diff = receivedVal - agsOmzet;
+
+                window.onCalcChangeCallback = function(calcId, newTotal) {
+                    if (calcId !== 'pusat_verify_input') return;
+                    const d = newTotal - agsOmzet;
+                    updateVerifyDiffIndicator(d);
+                };
+
+                return `
+                    <div class="space-y-5 animate-fade-in">
+                        ${renderDateAndShiftSelector()}
+
+                        <form onsubmit="handlePusatSubmitVerify(event)" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                                <div>
+                                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-600">Kasir Pusat • Tahap 4</span>
+                                    <h2 class="text-lg font-extrabold text-slate-900">Verifikasi Setoran Akhir Shift</h2>
+                                </div>
+                                ${renderStatusBadge(rec.status)}
+                            </div>
+
+                            <!-- Rincian Hitungan Kasir AGS -->
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500 block">Laporan Tutup Shift Kasir AGS</span>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                                    <div class="bg-white p-3 rounded-xl border border-slate-200/70">
+                                        <span class="text-slate-400 block">Pengembalian Modal</span>
+                                        <strong class="text-sm font-extrabold text-slate-900">${formatRupiah(tutup.modalKembali)}</strong>
+                                    </div>
+                                    <div class="bg-white p-3 rounded-xl border border-orange-200">
+                                        <span class="text-orange-600 font-semibold block">Uang Fisik Omzet Tunai</span>
+                                        <strong class="text-sm font-extrabold text-slate-900">${formatRupiah(agsOmzet)}</strong>
+                                    </div>
+                                    <div class="bg-white p-3 rounded-xl border border-slate-200/70">
+                                        <span class="text-slate-400 block">Rekonsiliasi Non-Tunai</span>
+                                        <strong class="text-sm font-extrabold text-blue-700">${formatRupiah(tutup.totalNonTunai)}</strong>
+                                    </div>
+                                </div>
+                                <div class="text-[11px] text-slate-500 flex flex-wrap gap-3">
+                                    <span>QRIS: <strong>${formatRupiah(tutup.qris)}</strong></span>
+                                    <span>• Transfer/EDC: <strong>${formatRupiah(tutup.transfer)}</strong></span>
+                                    <span>• Online: <strong>${formatRupiah(tutup.onlineDelivery)}</strong></span>
+                                </div>
+                            </div>
+
+                            <!-- Pilihan Cepat Klop vs Hitung Ulang -->
+                            <div class="space-y-3">
+                                <label class="block text-xs sm:text-sm font-bold text-slate-800">Hasil Penghitungan Uang Fisik Diterima Pusat:</label>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <button type="button" onclick="setPusatVerifyMode(false, ${agsOmzet})"
+                                        class="p-3.5 rounded-2xl border-2 text-left transition-all ${!isCustom ? 'border-emerald-500 bg-emerald-50/70 text-emerald-950' : 'border-slate-200 bg-white text-slate-700'}">
+                                        <div class="font-extrabold text-xs sm:text-sm">Uang Fisik Sesuai (Klop)</div>
+                                        <div class="text-xs opacity-80 mt-0.5">Terima utuh ${formatRupiah(agsOmzet)}</div>
+                                    </button>
+                                    <button type="button" onclick="setPusatVerifyMode(true, ${agsOmzet})"
+                                        class="p-3.5 rounded-2xl border-2 text-left transition-all ${isCustom ? 'border-orange-500 bg-orange-50/70 text-orange-950' : 'border-slate-200 bg-white text-slate-700'}">
+                                        <div class="font-extrabold text-xs sm:text-sm">Hitung Ulang / Input Nominal</div>
+                                        <div class="text-xs opacity-80 mt-0.5">Jika nominal berbeda / ada selisih</div>
+                                    </button>
+                                </div>
+                            </div>
+
+                            ${isCustom ? renderDualMoneyInput('pusat_verify_input', 'Nominal Uang Fisik Omzet Diterima') : ''}
+
+                            <!-- Indikator Besar KLOP vs SELISIH -->
+                            <div id="verify-status-banner" class="p-4 rounded-2xl border-2 flex items-center justify-between ${diff === 0 ? 'bg-emerald-50 border-emerald-400 text-emerald-900' : 'bg-red-50 border-red-400 text-red-900'}">
+                                <div>
+                                    <span class="text-[11px] font-bold uppercase tracking-wider opacity-75 block">Hasil Pencocokan</span>
+                                    <strong id="verify-status-title" class="text-base sm:text-lg font-extrabold">${diff === 0 ? 'KLOP (Sesuai 100%)' : 'ADA SELISIH'}</strong>
+                                </div>
+                                <div id="verify-status-amount" class="text-lg sm:text-xl font-extrabold">
+                                    ${diff === 0 ? 'Rp 0' : formatRupiahSigned(diff)}
+                                </div>
+                            </div>
+
+                            <!-- Catatan / Alasan Selisih -->
+                            <div id="verify-note-group">
+                                <label id="verify-note-label" class="block text-xs font-bold mb-1.5 ${diff === 0 ? 'text-slate-700' : 'text-red-700'}">
+                                    ${diff === 0 ? 'Catatan Verifikasi (Opsional)' : 'Catatan / Alasan Selisih (Wajib Diisi) *'}
+                                </label>
+                                <input type="text" id="pusat-verify-note" placeholder="${diff === 0 ? 'Catatan tambahan...' : 'Jelaskan penyebab selisih kurang/lebih...'}"
+                                    class="w-full px-4 py-3 rounded-xl border ${diff === 0 ? 'border-slate-300 bg-slate-50' : 'border-red-300 bg-red-50/40'} text-sm focus:border-orange-500 focus:outline-none">
+                            </div>
+
+                            <button type="submit" class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2">
+                                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                                <span>Selesaikan & Kunci Verifikasi</span>
+                            </button>
+                        </form>
+                    </div>
+                `;
+            }
+
+            // Kondisi 4: Shift sudah selesai diverifikasi
+            return `
+                <div class="space-y-5 animate-fade-in">
+                    ${renderDateAndShiftSelector()}
+
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h2 class="text-lg font-extrabold text-slate-900">Settlement Shift Telah Selesai</h2>
+                            ${renderStatusBadge(rec.status)}
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-600">
+                            Verifikasi akhir shift ini telah dikunci pada pukul ${formatJam(rec.verifikasiPusat?.waktuVerifikasi)}.
+                        </p>
+                        <button type="button" onclick="openDetailModal('${rec.id}')" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">
+                            Lihat Rincian Lengkap
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.setPusatVerifyMode = function(isCustom, agsOmzet) {
+            window.appState.pusatVerifyCustomMode = isCustom;
+            if (isCustom) {
+                resetCalc('pusat_verify_input', agsOmzet);
+            }
+            renderApp();
+        };
+
+        function updateVerifyDiffIndicator(diff) {
+            const banner = document.getElementById('verify-status-banner');
+            const title = document.getElementById('verify-status-title');
+            const amt = document.getElementById('verify-status-amount');
+            const noteLabel = document.getElementById('verify-note-label');
+            if (!banner || !title || !amt) return;
+
+            if (diff === 0) {
+                banner.className = 'p-4 rounded-2xl border-2 flex items-center justify-between bg-emerald-50 border-emerald-400 text-emerald-900';
+                title.textContent = 'KLOP (Sesuai 100%)';
+                amt.textContent = 'Rp 0';
+                if (noteLabel) {
+                    noteLabel.className = 'block text-xs font-bold mb-1.5 text-slate-700';
+                    noteLabel.textContent = 'Catatan Verifikasi (Opsional)';
+                }
+            } else {
+                banner.className = 'p-4 rounded-2xl border-2 flex items-center justify-between bg-red-50 border-red-400 text-red-900';
+                title.textContent = 'ADA SELISIH';
+                amt.textContent = formatRupiahSigned(diff);
+                if (noteLabel) {
+                    noteLabel.className = 'block text-xs font-bold mb-1.5 text-red-700';
+                    noteLabel.textContent = 'Catatan / Alasan Selisih (Wajib Diisi) *';
+                }
+            }
+        }
+
+        window.handlePusatSubmitModal = async function(e) {
+            e.preventDefault();
+            const calc = readCalc('pusat_modal_input');
+            if (calc.total <= 0) {
+                showToast('Nominal modal awal harus lebih dari Rp 0.', 'error');
+                return;
+            }
+            const note = document.getElementById('pusat-modal-note').value.trim();
+            const { selectedDate, selectedShift } = window.appState;
+            const existing = getActiveShiftRecord();
+            const nowIso = new Date().toISOString();
+
+            const record = {
+                id: existing ? existing.id : `${selectedDate}_${selectedShift.includes('1') ? 'S1' : 'S2'}`,
+                tanggal: selectedDate,
+                shift: selectedShift,
+                status: 'MENUNGGU_KONFIRMASI_MODAL',
+                updatedAt: nowIso,
+                modalAwal: {
+                    nominal: calc.total,
+                    mode: calc.mode,
+                    pecahan: calc.pecahan,
+                    catatan: note,
+                    waktuSetor: nowIso
+                }
+            };
+
+            resetCalc('pusat_modal_input', 0);
+            window.appState.pusatEditModalMode = false;
+            await persistSettlement(record);
+            showToast('Modal awal berhasil dikirim ke Kasir AGS!', 'success');
+        };
+
+        window.handlePusatSubmitVerify = async function(e) {
+            e.preventDefault();
+            const rec = getActiveShiftRecord();
+            if (!rec) return;
+
+            const agsOmzet = Number(rec.tutupShift?.uangFisikOmzet) || 0;
+            const isCustom = window.appState.pusatVerifyCustomMode;
+            const calc = isCustom ? readCalc('pusat_verify_input') : { total: agsOmzet, mode: 'klop_langsung', pecahan: null };
+            const selisih = calc.total - agsOmzet;
+            const note = document.getElementById('pusat-verify-note').value.trim();
+
+            if (selisih !== 0 && !note) {
+                showToast('Harap isi catatan alasan selisih terlebih dahulu.', 'error');
+                document.getElementById('pusat-verify-note').focus();
+                return;
+            }
+
+            const nowIso = new Date().toISOString();
+            const updatedRecord = {
+                ...rec,
+                status: selisih === 0 ? 'SELESAI_KLOP' : 'SELESAI_SELISIH',
+                updatedAt: nowIso,
+                verifikasiPusat: {
+                    uangFisikDiterima: calc.total,
+                    mode: calc.mode,
+                    pecahan: calc.pecahan,
+                    selisih: selisih,
+                    catatanSelisih: selisih !== 0 ? note : '',
+                    catatanUmum: selisih === 0 ? note : '',
+                    waktuVerifikasi: nowIso
+                }
+            };
+
+            window.onCalcChangeCallback = null;
+            await persistSettlement(updatedRecord);
+            showToast(selisih === 0 ? 'Verifikasi selesai — KLOP!' : 'Verifikasi selesai dengan catatan selisih.', selisih === 0 ? 'success' : 'info');
+        };
+
+        // =========================================================================
+        // 10. TAMPILAN PERAN: KASIR AGS (BLIND SETTLEMENT)
+        // =========================================================================
+        function renderKasirAgsView() {
+            const rec = getActiveShiftRecord();
+
+            // Kondisi 1: Kasir Pusat belum input modal awal
+            if (!rec) {
+                return `
+                    <div class="space-y-5 animate-fade-in">
+                        ${renderDateAndShiftSelector()}
+
+                        <div class="bg-white rounded-2xl p-8 border border-slate-200/80 shadow-xs text-center space-y-3">
+                            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                                <i data-lucide="clock" class="w-6 h-6"></i>
+                            </div>
+                            <h2 class="text-base font-extrabold text-slate-900">Menunggu Modal Awal dari Kasir Pusat</h2>
+                            <p class="text-xs text-slate-500 max-w-sm mx-auto">
+                                Kasir Pusat belum menginput modal awal untuk <strong>${window.appState.selectedShift}</strong> (${formatTanggalIndo(window.appState.selectedDate)}).
+                            </p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Kondisi 2: Modal Awal baru diinput Kasir Pusat -> Konfirmasi Penerimaan
+            if (rec.status === 'MENUNGGU_KONFIRMASI_MODAL') {
+                return `
+                    <div class="space-y-5 animate-fade-in">
+                        ${renderDateAndShiftSelector()}
+
+                        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                                <div>
+                                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-600">Kasir AGS • Tahap 2</span>
+                                    <h2 class="text-lg font-extrabold text-slate-900">Konfirmasi Penerimaan Modal Awal</h2>
+                                </div>
+                                ${renderStatusBadge(rec.status)}
+                            </div>
+
+                            <div class="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-center space-y-1">
+                                <span class="text-xs font-bold text-amber-800 block">Nominal Modal Awal dari Kasir Pusat:</span>
+                                <div class="text-3xl font-extrabold text-slate-900">${formatRupiah(rec.modalAwal?.nominal || 0)}</div>
+                                <span class="text-[11px] text-slate-500 block">Dikirim pukul ${formatJam(rec.modalAwal?.waktuSetor)}</span>
+                            </div>
+
+                            ${rec.modalAwal?.catatan ? `
+                                <p class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200/70">Catatan Pusat: "${rec.modalAwal.catatan}"</p>
+                            ` : ''}
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Catatan Kasir AGS (Opsional)</label>
+                                <input type="text" id="ags-confirm-note" placeholder="Contoh: Uang modal diterima sesuai..."
+                                    class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-sm focus:border-orange-500 focus:outline-none">
+                            </div>
+
+                            <button type="button" onclick="handleAgsConfirmModal()" class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2">
+                                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                                <span>Konfirmasi Modal Diterima</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Kondisi 3: Shift Sedang Berjalan -> Form Tutup Shift (Blind Settlement)
+            if (rec.status === 'SHIFT_BERJALAN') {
+                const initialModal = Number(rec.modalAwal?.nominal) || 0;
+                const sameAsInitial = window.appState.agsModalSameAsInitial;
+
+                ensureCalc('ags_modal_back', initialModal);
+                ensureCalc('ags_omzet_cash', 0);
+
+                window.recalcNonTunaiTotal = function() {
+                    const qris = parseRupiahStr(document.getElementById('ags-qris')?.value);
+                    const tf = parseRupiahStr(document.getElementById('ags-transfer')?.value);
+                    const online = parseRupiahStr(document.getElementById('ags-online')?.value);
+                    const el = document.getElementById('ags-nontunai-total');
+                    if (el) el.textContent = formatRupiah(qris + tf + online);
+                };
+
+                return `
+                    <div class="space-y-5 animate-fade-in">
+                        ${renderDateAndShiftSelector()}
+
+                        <form onsubmit="handleAgsSubmitClosing(event)" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                                <div>
+                                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-600">Kasir AGS • Tahap 3</span>
+                                    <h2 class="text-lg font-extrabold text-slate-900">Hitung Setoran Tutup Shift</h2>
+                                </div>
+                                ${renderStatusBadge(rec.status)}
+                            </div>
+
+                            <!-- 1. Pengembalian Modal Awal -->
+                            <div class="space-y-3">
+                                <label class="block text-xs sm:text-sm font-extrabold text-slate-800">1. Pengembalian Modal Awal</label>
+                                <label class="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200 bg-slate-50 cursor-pointer">
+                                    <input type="checkbox" ${sameAsInitial ? 'checked' : ''} onchange="toggleAgsModalSame(this.checked, ${initialModal})" class="w-4 h-4 accent-orange-600">
+                                    <span class="text-xs sm:text-sm font-semibold text-slate-800">
+                                        Sama dengan modal awal (<strong>${formatRupiah(initialModal)}</strong>)
+                                    </span>
+                                </label>
+                                ${!sameAsInitial ? renderDualMoneyInput('ags_modal_back', 'Nominal Modal Awal Dikembalikan') : ''}
+                            </div>
+
+                            <!-- 2. Uang Fisik Omzet Tunai -->
+                            <div class="space-y-2">
+                                <label class="block text-xs sm:text-sm font-extrabold text-slate-800">2. Uang Fisik Omzet Tunai (Setelah Dipisah Modal)</label>
+                                ${renderDualMoneyInput('ags_omzet_cash', 'Total Uang Fisik Penjualan Tunai')}
+                            </div>
+
+                            <!-- 3. Rekonsiliasi Non-Tunai -->
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs sm:text-sm font-extrabold text-slate-800">3. Rekonsiliasi Non-Tunai</span>
+                                    <span class="text-[11px] text-slate-400">Isi 0 jika kosong</span>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-600 mb-1">QRIS</label>
+                                        <div class="relative">
+                                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold">Rp</span>
+                                            <input type="text" inputmode="numeric" id="ags-qris" placeholder="0" oninput="formatSimpleMoney(this)"
+                                                class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold focus:border-orange-500 focus:outline-none">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-600 mb-1">Transfer / EDC</label>
+                                        <div class="relative">
+                                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold">Rp</span>
+                                            <input type="text" inputmode="numeric" id="ags-transfer" placeholder="0" oninput="formatSimpleMoney(this)"
+                                                class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold focus:border-orange-500 focus:outline-none">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-600 mb-1">Online Delivery (GoFood/Grab/Shopee)</label>
+                                        <div class="relative">
+                                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold">Rp</span>
+                                            <input type="text" inputmode="numeric" id="ags-online" placeholder="0" oninput="formatSimpleMoney(this)"
+                                                class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold focus:border-orange-500 focus:outline-none">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between pt-2 border-t border-slate-200 text-xs">
+                                    <span class="font-bold text-slate-600">Total Non-Tunai:</span>
+                                    <span id="ags-nontunai-total" class="text-sm font-extrabold text-blue-700">Rp 0</span>
+                                </div>
+                            </div>
+
+                            <!-- 4. Catatan Kasir AGS -->
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Catatan Kasir AGS (Opsional)</label>
+                                <input type="text" id="ags-closing-note" placeholder="Catatan tambahan tutup shift..."
+                                    class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-sm focus:border-orange-500 focus:outline-none">
+                            </div>
+
+                            <button type="submit" class="w-full py-4 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2">
+                                <i data-lucide="send" class="w-4 h-4"></i>
+                                <span>Kirim Setoran Tutup Shift</span>
+                            </button>
+                        </form>
+                    </div>
+                `;
+            }
+
+            // Kondisi 4: Sudah kirim tutup shift
+            return `
+                <div class="space-y-5 animate-fade-in">
+                    ${renderDateAndShiftSelector()}
+
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h2 class="text-lg font-extrabold text-slate-900">Laporan Tutup Shift Terkirim</h2>
+                            ${renderStatusBadge(rec.status)}
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-600">
+                            ${rec.status === 'MENUNGGU_VERIFIKASI_PUSAT' 
+                                ? 'Setoran Anda sudah tercatat dan sedang menunggu verifikasi dari Kasir Pusat.' 
+                                : 'Shift ini telah selesai diverifikasi oleh Kasir Pusat.'}
+                        </p>
+                        <button type="button" onclick="openDetailModal('${rec.id}')" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">
+                            Lihat Ringkasan Laporan
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.toggleAgsModalSame = function(checked, initialModal) {
+            window.appState.agsModalSameAsInitial = checked;
+            if (!checked) {
+                resetCalc('ags_modal_back', initialModal);
+            }
+            renderApp();
+        };
+
+        window.handleAgsConfirmModal = async function() {
+            const rec = getActiveShiftRecord();
+            if (!rec) return;
+            const note = document.getElementById('ags-confirm-note')?.value.trim() || '';
+            const nowIso = new Date().toISOString();
+
+            const updatedRecord = {
+                ...rec,
+                status: 'SHIFT_BERJALAN',
+                updatedAt: nowIso,
+                konfirmasiAgs: {
+                    dikonfirmasi: true,
+                    catatan: note,
+                    waktuKonfirmasi: nowIso
+                }
+            };
+
+            await persistSettlement(updatedRecord);
+            showToast('Modal awal dikonfirmasi! Shift kini berjalan.', 'success');
+        };
+
+        window.handleAgsSubmitClosing = async function(e) {
+            e.preventDefault();
+            const rec = getActiveShiftRecord();
+            if (!rec) return;
+
+            const initialModal = Number(rec.modalAwal?.nominal) || 0;
+            const modalBack = window.appState.agsModalSameAsInitial ? initialModal : readCalc('ags_modal_back').total;
+            const omzetCalc = readCalc('ags_omzet_cash');
+            const qris = parseRupiahStr(document.getElementById('ags-qris')?.value);
+            const transfer = parseRupiahStr(document.getElementById('ags-transfer')?.value);
+            const onlineDelivery = parseRupiahStr(document.getElementById('ags-online')?.value);
+            const totalNonTunai = qris + transfer + onlineDelivery;
+            const note = document.getElementById('ags-closing-note')?.value.trim() || '';
+            const nowIso = new Date().toISOString();
+
+            const updatedRecord = {
+                ...rec,
+                status: 'MENUNGGU_VERIFIKASI_PUSAT',
+                updatedAt: nowIso,
+                tutupShift: {
+                    modalKembali: modalBack,
+                    uangFisikOmzet: omzetCalc.total,
+                    mode: omzetCalc.mode,
+                    pecahan: omzetCalc.pecahan,
+                    qris,
+                    transfer,
+                    onlineDelivery,
+                    totalNonTunai,
+                    catatan: note,
+                    waktuTutup: nowIso
+                }
+            };
+
+            resetCalc('ags_omzet_cash', 0);
+            window.appState.agsModalSameAsInitial = true;
+            await persistSettlement(updatedRecord);
+            showToast('Laporan tutup shift berhasil dikirim ke Kasir Pusat!', 'success');
+        };
+
+        // =========================================================================
+        // 11. TAMPILAN PERAN: MANAJEMEN (CONTROLLING DASHBOARD)
+        // =========================================================================
+        function renderManajemenView() {
+            const { settlements, mgmtDateFilter, mgmtShiftFilter, mgmtStatusFilter, pins } = window.appState;
+
+            const filtered = settlements.filter(s => {
+                if (mgmtDateFilter && s.tanggal !== mgmtDateFilter) return false;
+                if (mgmtShiftFilter !== 'ALL' && s.shift !== mgmtShiftFilter) return false;
+                if (mgmtStatusFilter !== 'ALL' && s.status !== mgmtStatusFilter) return false;
+                return true;
+            });
+
+            let totalModal = 0;
+            let totalTunai = 0;
+            let totalNonTunai = 0;
+            let countKlop = 0;
+            let countSelisih = 0;
+
+            filtered.forEach(s => {
+                totalModal += Number(s.modalAwal?.nominal) || 0;
+                if (s.verifikasiPusat) {
+                    totalTunai += Number(s.verifikasiPusat.uangFisikDiterima) || 0;
+                } else if (s.tutupShift) {
+                    totalTunai += Number(s.tutupShift.uangFisikOmzet) || 0;
+                }
+                if (s.tutupShift) {
+                    totalNonTunai += Number(s.tutupShift.totalNonTunai) || 0;
+                }
+                if (s.status === 'SELESAI_KLOP') countKlop++;
+                if (s.status === 'SELESAI_SELISIH') countSelisih++;
+            });
+
+            return `
+                <div class="space-y-6 animate-fade-in">
+                    <!-- Header & Tombol Utilitas -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                        <div>
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-600">Controlling Dashboard</span>
+                            <h2 class="text-lg font-extrabold text-slate-900">Monitoring Settlement AGS</h2>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="openGasModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5">
+                                <i data-lucide="sheet" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                <span>Google Sheet</span>
+                            </button>
+                            <button onclick="exportMgmtCsv()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                <span>Export CSV</span>
+                            </button>
+                            <button onclick="seedSampleData()" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">
+                                + Data Contoh
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filter Fleksibel -->
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="setMgmtFilter('mgmtDateFilter', '${getTodayStr()}')"
+                                class="px-3 py-1.5 rounded-xl text-xs font-bold border ${mgmtDateFilter === getTodayStr() ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-700 border-slate-200'}">
+                                Hari Ini
+                            </button>
+                            <button onclick="setMgmtFilter('mgmtDateFilter', '${getYesterdayStr()}')"
+                                class="px-3 py-1.5 rounded-xl text-xs font-bold border ${mgmtDateFilter === getYesterdayStr() ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-700 border-slate-200'}">
+                                Kemarin
+                            </button>
+                            <button onclick="setMgmtFilter('mgmtDateFilter', '')"
+                                class="px-3 py-1.5 rounded-xl text-xs font-bold border ${mgmtDateFilter === '' ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-700 border-slate-200'}">
+                                Semua Tanggal
+                            </button>
+                            <input type="date" value="${mgmtDateFilter}" onchange="setMgmtFilter('mgmtDateFilter', this.value)"
+                                class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900 ml-auto">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <select onchange="setMgmtFilter('mgmtShiftFilter', this.value)" class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800">
+                                <option value="ALL" ${mgmtShiftFilter === 'ALL' ? 'selected' : ''}>Semua Shift</option>
+                                <option value="Shift 1 - Pagi" ${mgmtShiftFilter === 'Shift 1 - Pagi' ? 'selected' : ''}>Shift 1 (Pagi)</option>
+                                <option value="Shift 2 - Sore" ${mgmtShiftFilter === 'Shift 2 - Sore' ? 'selected' : ''}>Shift 2 (Sore)</option>
+                            </select>
+
+                            <select onchange="setMgmtFilter('mgmtStatusFilter', this.value)" class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800">
+                                <option value="ALL" ${mgmtStatusFilter === 'ALL' ? 'selected' : ''}>Semua Status</option>
+                                <option value="MENUNGGU_KONFIRMASI_MODAL" ${mgmtStatusFilter === 'MENUNGGU_KONFIRMASI_MODAL' ? 'selected' : ''}>Menunggu Konfirmasi Modal</option>
+                                <option value="SHIFT_BERJALAN" ${mgmtStatusFilter === 'SHIFT_BERJALAN' ? 'selected' : ''}>Shift Berjalan</option>
+                                <option value="MENUNGGU_VERIFIKASI_PUSAT" ${mgmtStatusFilter === 'MENUNGGU_VERIFIKASI_PUSAT' ? 'selected' : ''}>Menunggu Verifikasi</option>
+                                <option value="SELESAI_KLOP" ${mgmtStatusFilter === 'SELESAI_KLOP' ? 'selected' : ''}>KLOP (Sesuai)</option>
+                                <option value="SELESAI_SELISIH" ${mgmtStatusFilter === 'SELESAI_SELISIH' ? 'selected' : ''}>ADA SELISIH</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Kartu Ringkasan Utama -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+                            <span class="text-[11px] font-bold text-slate-400 block">Total Modal Awal</span>
+                            <strong class="text-base sm:text-lg font-extrabold text-slate-900 mt-1 block">${formatRupiah(totalModal)}</strong>
+                        </div>
+                        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+                            <span class="text-[11px] font-bold text-slate-400 block">Total Setoran Tunai</span>
+                            <strong class="text-base sm:text-lg font-extrabold text-emerald-700 mt-1 block">${formatRupiah(totalTunai)}</strong>
+                        </div>
+                        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+                            <span class="text-[11px] font-bold text-slate-400 block">Total Non-Tunai</span>
+                            <strong class="text-base sm:text-lg font-extrabold text-blue-700 mt-1 block">${formatRupiah(totalNonTunai)}</strong>
+                        </div>
+                        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+                            <span class="text-[11px] font-bold text-slate-400 block">Klop vs Selisih</span>
+                            <div class="mt-1 flex items-center gap-2 text-sm font-extrabold">
+                                <span class="text-emerald-600">${countKlop} Klop</span>
+                                <span class="text-slate-300">/</span>
+                                <span class="${countSelisih > 0 ? 'text-red-600' : 'text-slate-400'}">${countSelisih} Selisih</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Daftar Laporan Settlement -->
+                    <div class="space-y-3">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 px-1">Daftar Laporan (${filtered.length})</h3>
+                        ${filtered.length === 0 ? `
+                            <div class="bg-white rounded-2xl p-8 border border-slate-200/80 text-center text-xs text-slate-500">
+                                Tidak ada data settlement untuk filter ini.
+                            </div>
+                        ` : `
+                            <div class="space-y-3">
+                                ${filtered.map(item => {
+                                    const selisih = item.verifikasiPusat ? item.verifikasiPusat.selisih : null;
+                                    return `
+                                        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs hover:border-slate-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                            <div class="space-y-2">
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    <span class="font-extrabold text-sm sm:text-base text-slate-900">${formatTanggalIndo(item.tanggal)}</span>
+                                                    <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">${item.shift}</span>
+                                                    ${renderStatusBadge(item.status)}
+                                                </div>
+                                                <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+                                                    <span>Modal: <strong class="text-slate-900">${formatRupiah(item.modalAwal?.nominal || 0)}</strong></span>
+                                                    <span>Tunai: <strong class="text-emerald-700">${item.tutupShift ? formatRupiah(item.verifikasiPusat ? item.verifikasiPusat.uangFisikDiterima : item.tutupShift.uangFisikOmzet) : '-'}</strong></span>
+                                                    <span>Non-Tunai: <strong class="text-blue-700">${item.tutupShift ? formatRupiah(item.tutupShift.totalNonTunai) : '-'}</strong></span>
+                                                    ${selisih !== null && selisih !== 0 ? `<span class="text-red-600 font-extrabold">Selisih: ${formatRupiahSigned(selisih)}</span>` : ''}
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center gap-2 self-end sm:self-center">
+                                                <button onclick="openDetailModal('${item.id}')" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+                                                    Detail
+                                                </button>
+                                                <button onclick="confirmDeleteRecord('${item.id}')" class="p-2 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-500 hover:text-red-600" title="Hapus">
+                                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        `}
+                    </div>
+
+                    <!-- Ubah PIN Akses -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-3">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Ubah PIN Akses (4 Digit)</h3>
+                        <form onsubmit="handleUpdatePins(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Kasir Pusat</label>
+                                <input type="text" id="pin-cfg-pusat" maxlength="4" inputmode="numeric" value="${pins.kasir_pusat}" required
+                                    class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-extrabold tracking-widest">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Kasir AGS</label>
+                                <input type="text" id="pin-cfg-ags" maxlength="4" inputmode="numeric" value="${pins.kasir_ags}" required
+                                    class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-extrabold tracking-widest">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Manajemen</label>
+                                <input type="text" id="pin-cfg-manajemen" maxlength="4" inputmode="numeric" value="${pins.manajemen}" required
+                                    class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-extrabold tracking-widest">
+                            </div>
+                            <button type="submit" class="py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold h-[38px]">
+                                Simpan PIN
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.setMgmtFilter = function(key, val) {
+            window.appState[key] = val;
+            renderApp();
+        };
+
+        window.handleUpdatePins = async function(e) {
+            e.preventDefault();
+            const pPusat = document.getElementById('pin-cfg-pusat').value.replace(/\D/g, '');
+            const pAgs = document.getElementById('pin-cfg-ags').value.replace(/\D/g, '');
+            const pMan = document.getElementById('pin-cfg-manajemen').value.replace(/\D/g, '');
+
+            if (pPusat.length !== 4 || pAgs.length !== 4 || pMan.length !== 4) {
+                showToast('Semua PIN harus tepat 4 digit angka.', 'error');
+                return;
+            }
+            const newPins = { kasir_pusat: pPusat, kasir_ags: pAgs, manajemen: pMan };
+            window.appState.pins = newPins;
+            saveLocalCache();
+
+            if (window.appState.gasUrl) {
+                await postToGas({ action: 'UPDATE_PINS', pins: newPins });
+            }
+            showToast('PIN berhasil diperbarui!', 'success');
+        };
+
+        window.confirmDeleteRecord = async function(id) {
+            await deleteSettlementRecord(id);
+            showToast('Laporan dihapus.', 'info');
+        };
+
+        window.exportMgmtCsv = function() {
+            const { settlements, mgmtDateFilter, mgmtShiftFilter, mgmtStatusFilter } = window.appState;
+            const filtered = settlements.filter(s => {
+                if (mgmtDateFilter && s.tanggal !== mgmtDateFilter) return false;
+                if (mgmtShiftFilter !== 'ALL' && s.shift !== mgmtShiftFilter) return false;
+                if (mgmtStatusFilter !== 'ALL' && s.status !== mgmtStatusFilter) return false;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                showToast('Tidak ada data untuk di-export.', 'info');
+                return;
+            }
+
+            const headers = ['Tanggal', 'Shift', 'Status', 'Modal Awal', 'Tunai AGS', 'Diterima Pusat', 'Selisih', 'QRIS', 'Transfer/EDC', 'Online Delivery', 'Total Non-Tunai', 'Catatan'];
+            const rows = filtered.map(s => [
+                s.tanggal,
+                s.shift,
+                STATUS_META[s.status]?.label || s.status,
+                s.modalAwal?.nominal || 0,
+                s.tutupShift?.uangFisikOmzet || 0,
+                s.verifikasiPusat?.uangFisikDiterima || 0,
+                s.verifikasiPusat?.selisih || 0,
+                s.tutupShift?.qris || 0,
+                s.tutupShift?.transfer || 0,
+                s.tutupShift?.onlineDelivery || 0,
+                s.tutupShift?.totalNonTunai || 0,
+                `"${(s.verifikasiPusat?.catatanSelisih || s.tutupShift?.catatan || '').replace(/"/g, '""')}"`
+            ]);
+
+            const csv = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const link = document.createElement('a');
+            link.setAttribute('href', encodeURI(csv));
+            link.setAttribute('download', `AGS_Settlement_${mgmtDateFilter || 'Semua'}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('CSV berhasil diunduh!', 'success');
+        };
+
+        window.seedSampleData = async function() {
+            const today = getTodayStr();
+            const nowIso = new Date().toISOString();
+
+            const sample1 = {
+                id: `${today}_S1`,
+                tanggal: today,
+                shift: 'Shift 1 - Pagi',
+                status: 'SELESAI_KLOP',
+                updatedAt: nowIso,
+                modalAwal: {
+                    nominal: 2000000,
+                    mode: 'pecahan',
+                    pecahan: { 100000: 10, 50000: 12, 20000: 15, 10000: 10 },
+                    catatan: 'Modal pagi receh lengkap',
+                    waktuSetor: nowIso
+                },
+                konfirmasiAgs: {
+                    dikonfirmasi: true,
+                    catatan: 'Modal diterima utuh',
+                    waktuKonfirmasi: nowIso
+                },
+                tutupShift: {
+                    modalKembali: 2000000,
+                    uangFisikOmzet: 4350000,
+                    mode: 'pecahan',
+                    pecahan: { 100000: 25, 50000: 27, 20000: 20, 10000: 10 },
+                    qris: 1450000,
+                    transfer: 350000,
+                    onlineDelivery: 980000,
+                    totalNonTunai: 2780000,
+                    catatan: 'Shift pagi ramai lancar',
+                    waktuTutup: nowIso
+                },
+                verifikasiPusat: {
+                    uangFisikDiterima: 4350000,
+                    mode: 'klop_langsung',
+                    pecahan: null,
+                    selisih: 0,
+                    catatanSelisih: '',
+                    catatanUmum: 'Hitungan fisik klop',
+                    waktuVerifikasi: nowIso
+                }
+            };
+
+            const sample2 = {
+                id: `${today}_S2`,
+                tanggal: today,
+                shift: 'Shift 2 - Sore',
+                status: 'SHIFT_BERJALAN',
+                updatedAt: nowIso,
+                modalAwal: {
+                    nominal: 2500000,
+                    mode: 'total',
+                    pecahan: null,
+                    catatan: 'Modal sore',
+                    waktuSetor: nowIso
+                },
+                konfirmasiAgs: {
+                    dikonfirmasi: true,
+                    catatan: 'Siap shift sore',
+                    waktuKonfirmasi: nowIso
+                }
+            };
+
+            await persistSettlement(sample1);
+            await persistSettlement(sample2);
+            showToast('2 Data contoh Shift 1 & Shift 2 dimuat!', 'success');
+        };
+
+        // =========================================================================
+        // 12. MODAL DETAIL LENGKAP
+        // =========================================================================
+        window.openDetailModal = function(id) {
+            const item = window.appState.settlements.find(s => s.id === id);
+            if (!item) return;
+
+            document.getElementById('detail-modal-title').textContent = `${item.shift} • ${formatTanggalIndo(item.tanggal)}`;
+            document.getElementById('detail-modal-subtitle').textContent = `Status: ${STATUS_META[item.status]?.label || item.status}`;
+
+            const renderPecahanList = (pecahan) => {
+                if (!pecahan || Object.keys(pecahan).length === 0) return '';
+                return `
+                    <div class="flex flex-wrap gap-1.5 mt-1.5">
+                        ${Object.entries(pecahan).map(([val, qty]) => `
+                            <span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[11px] font-medium">
+                                ${formatRupiah(val)} × <strong>${qty}</strong>
+                            </span>
+                        `).join('')}
+                    </div>
+                `;
+            };
+
+            document.getElementById('detail-modal-body').innerHTML = `
+                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <span class="text-xs font-bold text-slate-500">Status Shift</span>
+                    ${renderStatusBadge(item.status)}
+                </div>
+
+                <!-- Tahap 1 -->
+                <div class="border-l-2 border-orange-500 pl-3.5 space-y-1">
+                    <div class="flex justify-between text-xs">
+                        <span class="font-extrabold text-slate-800">1. Modal Awal (Kasir Pusat)</span>
+                        <span class="text-slate-400">${formatJam(item.modalAwal?.waktuSetor)}</span>
+                    </div>
+                    <div class="text-base font-extrabold text-slate-900">${formatRupiah(item.modalAwal?.nominal || 0)}</div>
+                    ${renderPecahanList(item.modalAwal?.pecahan)}
+                    ${item.modalAwal?.catatan ? `<p class="text-xs text-slate-500">Catatan: "${item.modalAwal.catatan}"</p>` : ''}
+                </div>
+
+                <!-- Tahap 2 -->
+                <div class="border-l-2 ${item.konfirmasiAgs ? 'border-blue-500' : 'border-slate-200'} pl-3.5 space-y-1">
+                    <div class="flex justify-between text-xs">
+                        <span class="font-extrabold text-slate-800">2. Konfirmasi Modal (Kasir AGS)</span>
+                        <span class="text-slate-400">${item.konfirmasiAgs ? formatJam(item.konfirmasiAgs.waktuKonfirmasi) : 'Menunggu'}</span>
+                    </div>
+                    <p class="text-xs text-slate-600">${item.konfirmasiAgs ? 'Dikonfirmasi diterima' : 'Belum dikonfirmasi'}</p>
+                    ${item.konfirmasiAgs?.catatan ? `<p class="text-xs text-slate-500">Catatan: "${item.konfirmasiAgs.catatan}"</p>` : ''}
+                </div>
+
+                <!-- Tahap 3 -->
+                <div class="border-l-2 ${item.tutupShift ? 'border-amber-500' : 'border-slate-200'} pl-3.5 space-y-2">
+                    <div class="flex justify-between text-xs">
+                        <span class="font-extrabold text-slate-800">3. Laporan Tutup Shift (Kasir AGS)</span>
+                        <span class="text-slate-400">${item.tutupShift ? formatJam(item.tutupShift.waktuTutup) : 'Menunggu'}</span>
+                    </div>
+                    ${item.tutupShift ? `
+                        <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+                            <div><span class="text-slate-400 block">Modal Kembali</span><strong>${formatRupiah(item.tutupShift.modalKembali)}</strong></div>
+                            <div><span class="text-slate-400 block">Tunai Omzet</span><strong class="text-emerald-700">${formatRupiah(item.tutupShift.uangFisikOmzet)}</strong></div>
+                            <div><span class="text-slate-400 block">QRIS</span><strong>${formatRupiah(item.tutupShift.qris)}</strong></div>
+                            <div><span class="text-slate-400 block">Transfer / EDC</span><strong>${formatRupiah(item.tutupShift.transfer)}</strong></div>
+                            <div><span class="text-slate-400 block">Online Delivery</span><strong>${formatRupiah(item.tutupShift.onlineDelivery)}</strong></div>
+                            <div><span class="text-slate-400 block">Total Non-Tunai</span><strong class="text-blue-700">${formatRupiah(item.tutupShift.totalNonTunai)}</strong></div>
+                        </div>
+                        ${renderPecahanList(item.tutupShift.pecahan)}
+                        ${item.tutupShift.catatan ? `<p class="text-xs text-slate-500">Catatan: "${item.tutupShift.catatan}"</p>` : ''}
+                    ` : '<p class="text-xs text-slate-400">Belum diinput</p>'}
+                </div>
+
+                <!-- Tahap 4 -->
+                <div class="border-l-2 ${item.verifikasiPusat ? (item.verifikasiPusat.selisih === 0 ? 'border-emerald-500' : 'border-red-500') : 'border-slate-200'} pl-3.5 space-y-1.5">
+                    <div class="flex justify-between text-xs">
+                        <span class="font-extrabold text-slate-800">4. Verifikasi Akhir (Kasir Pusat)</span>
+                        <span class="text-slate-400">${item.verifikasiPusat ? formatJam(item.verifikasiPusat.waktuVerifikasi) : 'Menunggu'}</span>
+                    </div>
+                    ${item.verifikasiPusat ? `
+                        <div class="p-3 rounded-xl border text-xs space-y-1 ${item.verifikasiPusat.selisih === 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'}">
+                            <div class="flex justify-between">
+                                <span>Diterima Pusat:</span>
+                                <strong>${formatRupiah(item.verifikasiPusat.uangFisikDiterima)}</strong>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Selisih:</span>
+                                <strong class="${item.verifikasiPusat.selisih === 0 ? 'text-emerald-700' : 'text-red-700'}">${formatRupiahSigned(item.verifikasiPusat.selisih)}</strong>
+                            </div>
+                            ${item.verifikasiPusat.catatanSelisih ? `<p class="text-red-800 font-semibold pt-1">Alasan: "${item.verifikasiPusat.catatanSelisih}"</p>` : ''}
+                            ${item.verifikasiPusat.catatanUmum ? `<p class="text-slate-600 pt-1">Catatan: "${item.verifikasiPusat.catatanUmum}"</p>` : ''}
+                        </div>
+                    ` : '<p class="text-xs text-slate-400">Menunggu verifikasi pusat</p>'}
+                </div>
+            `;
+
+            const modal = document.getElementById('detail-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeDetailModal = function() {
+            const modal = document.getElementById('detail-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        // =========================================================================
+        // 13. RENDER UTAMA
+        // =========================================================================
+        window.renderApp = function() {
+            const container = document.getElementById('app-content');
+            if (!container) return;
+
+            const view = window.appState.view;
+            if (view === 'landing') {
+                container.innerHTML = renderLandingPage();
+            } else if (view === 'kasir_pusat') {
+                container.innerHTML = renderKasirPusatView();
+            } else if (view === 'kasir_ags') {
+                container.innerHTML = renderKasirAgsView();
+            } else if (view === 'manajemen') {
+                container.innerHTML = renderManajemenView();
+            }
+
+            lucide.createIcons();
+        };
+
+        // Mulai aplikasi
+        initStorageAndSync();
+    </script>
+</body>
+</html>
